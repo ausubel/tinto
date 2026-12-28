@@ -16,6 +16,13 @@ mcp.tu-dominio.com {
 		}
 	}
 
+	# REST API consumed by the web front (same bearer token)
+	handle /api* {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up Host 127.0.0.1:8080
+		}
+	}
+
 	# Liveness probe without auth, useful for uptime checks
 	handle /healthz {
 		reverse_proxy 127.0.0.1:8080 {
@@ -23,9 +30,11 @@ mcp.tu-dominio.com {
 		}
 	}
 
-	# Everything else: closed
+	# Static web front (tinto/web dist/). SPA fallback for client routing.
 	handle {
-		respond 404
+		root * /var/www/tinto-web
+		try_files {path} /index.html
+		file_server
 	}
 
 	header {

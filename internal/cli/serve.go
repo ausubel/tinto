@@ -12,6 +12,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"tinto/internal/api"
 	"tinto/internal/mcp"
 )
 
@@ -19,6 +20,7 @@ func newServeCmd() *cobra.Command {
 	var (
 		addr  string
 		token string
+		cors  string
 	)
 	cmd := &cobra.Command{
 		Use:   "serve",
@@ -27,7 +29,7 @@ func newServeCmd() *cobra.Command {
 bearer token. TLS is expected to terminate at a reverse proxy in front
 (Caddy, nginx, ...).
 
-Environment: TINTO_ADDR, TINTO_TOKEN, TINTO_DB_PATH (flags take precedence).
+Environment: TINTO_ADDR, TINTO_TOKEN, TINTO_DB_PATH, TINTO_CORS_ORIGIN (flags take precedence).
 The server refuses to start without a token.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if token == "" {
@@ -42,9 +44,15 @@ The server refuses to start without a token.`,
 			}
 			defer s.Close()
 
+			// Root mux: the REST API for the web front under /api/, the MCP
+			// server (which also serves /healthz) everywhere else.
+			root := http.NewServeMux()
+			root.Handle("/api/", api.NewHandler(s, token, cors))
+			root.Handle("/", mcp.NewHTTPHandler(s, token))
+
 			srv := &http.Server{
 				Addr:              addr,
-				Handler:           mcp.NewHTTPHandler(s, token),
+				Handler:           root,
 				ReadHeaderTimeout: 10 * time.Second,
 			}
 
@@ -69,7 +77,8 @@ The server refuses to start without a token.`,
 		},
 	}
 	cmd.Flags().StringVar(&addr, "addr", envOr("TINTO_ADDR", ":8080"), "listen address")
-	cmd.Flags().StringVar(&token, "token", os.Getenv("TINTO_TOKEN"), "bearer token required by MCP clients")
+	cmd.Flags().StringVar(&token, "token", os.Getenv("TINTO_TOKEN"), "bearer token required by API and MCP clients")
+	cmd.Flags().StringVar(&cors, "cors-origin", envOr("TINTO_CORS_ORIGIN", "*"), "Access-Control-Allow-Origin for the REST API (empty disables CORS)")
 	return cmd
 }
 

@@ -6,6 +6,7 @@ import { EntityContext } from '@/components/EntityContext';
 import { DigestView } from '@/components/DigestView';
 import { NewNoteForm } from '@/components/NewNoteForm';
 import { EmptyState } from '@/components/EmptyState';
+import { TokenGate, hasToken } from '@/components/TokenGate';
 import { useTheme } from '@/lib/useTheme';
 import type { NoteFilters } from '@/lib/types';
 
@@ -33,6 +34,7 @@ export default function App() {
   const [detail, setDetail] = useState<DetailPane>({ kind: 'none' });
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [authed, setAuthed] = useState(hasToken());
 
   const openEntity = useCallback((entity: string) => {
     setRoute({ view: 'entity', entity, days: 30 });
@@ -61,6 +63,10 @@ export default function App() {
   const isDetailOpen = detail.kind === 'note';
   const showRightPane =
     route.view === 'notes' || route.view === 'entity' || route.view === 'new';
+
+  if (!authed) {
+    return <TokenGate onReady={() => setAuthed(true)} />;
+  }
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">

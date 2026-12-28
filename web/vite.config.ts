@@ -13,4 +13,11 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
+  // Dev convenience: proxy /api to a local `tinto serve` so VITE_API_BASE
+  // stays empty and the production build keeps using same-origin requests.
+  server: {
+    proxy: {
+      '/api': 'http://127.0.0.1:8080',
+    },
+  },
 });
