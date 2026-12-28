@@ -1,0 +1,17 @@
+# Binaries
+tinto
+tinto-linux
+cmd/tinto/tinto
+
+# Local databases (never commit real data)
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets
+.env
+tinto.env
+
+# Scratch
+*.dump
+*.tar.gz

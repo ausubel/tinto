@@ -1,0 +1,37 @@
+# tinto MCP server - systemd unit
+#
+# Install:
+#   sudo cp deploy/tinto.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now tinto
+#
+# Generate the token with:  openssl rand -hex 32
+# Put it in the environment file (root-readable only):
+#   sudo install -m 600 /dev/null /etc/tinto.env
+#   echo 'TINTO_TOKEN=<generated-token>' | sudo tee /etc/tinto.env
+
+[Unit]
+Description=tinto MCP server (personal technical memory)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/tinto serve --addr 127.0.0.1:8080
+EnvironmentFile=/etc/tinto.env
+Environment=TINTO_DB_PATH=/var/lib/tinto/tinto.db
+User=tinto
+Group=tinto
+# StateDirectory creates /var/lib/tinto owned by User=tinto
+StateDirectory=tinto
+Restart=on-failure
+RestartSec=2
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/tinto
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

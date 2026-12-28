@@ -1,0 +1,35 @@
+# Caddy reverse proxy for tinto - TLS termination + exposure
+#
+# Install:  sudo cp deploy/Caddyfile.example /etc/caddy/Caddyfile
+# Edit <domain>, then:  sudo systemctl reload caddy
+#
+# Caddy obtains and renews Let's Encrypt certificates automatically.
+# The MCP server itself only binds 127.0.0.1:8080 (never exposed directly).
+
+mcp.tu-dominio.com {
+	# MCP Streamable HTTP endpoint (auth token validated by tinto itself).
+	# header_up rewrites Host so the go-sdk DNS-rebinding protection (which
+	# only accepts localhost Host headers on a localhost listener) passes.
+	handle /mcp* {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up Host 127.0.0.1:8080
+		}
+	}
+
+	# Liveness probe without auth, useful for uptime checks
+	handle /healthz {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up Host 127.0.0.1:8080
+		}
+	}
+
+	# Everything else: closed
+	handle {
+		respond 404
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+	}
+}
